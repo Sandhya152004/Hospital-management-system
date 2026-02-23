@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Edit Patient - HMS Admin</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <style>
+        body { font-family: sans-serif; background-color: #f8f9fa; } 
+        .card { border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .form-label { font-weight: 600; }
+        .navbar-dark.bg-primary { background-color: #007bff !important; }
+        .nav-icon { margin-right: 0.5rem; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('dashboard_admin') }}"><span class="nav-icon">🏥</span> HMS Admin</a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#patientNavbar" aria-controls="patientNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="patientNavbar">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard_admin') }}"><span class="nav-icon">🏠</span> Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_doctors') }}"><span class="nav-icon">👨‍⚕️</span> Doctors</a></li>
+                    <li class="nav-item"><a class="nav-link active" aria-current="page" href="{{ url_for('admin_patients') }}"><span class="nav-icon">🛌</span> Patients</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_appointments') }}"><span class="nav-icon">🗓️</span> Appointments</a></li>
+                </ul>
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link btn btn-sm btn-outline-light ms-2" href="{{ url_for('logout') }}"><span class="nav-icon">🚪</span> Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card p-4">
+
+                    <h2 class="card-title text-primary mb-4"><span class="nav-icon">📝</span> Edit Patient: {{ patient.name }} (ID: {{ patient.id }})</h2>
+                    
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+                    {% endfor %}
+                    {% endif %}
+                    {% endwith %}
+
+                    <form method="POST" action="{{ url_for('admin_edit_patient', patient_id=patient.id) }}">
+                        
+                        <h5 class="mt-3 text-secondary">Basic Information</h5>
+                        <hr>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="name" class="form-label">Full Name</label>
+                                <input type="text" class="form-control" id="name" name="name" value="{{ patient.name }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="email" class="form-label">Email Address</label>
+                                <input type="email" class="form-control" id="email" name="email" value="{{ patient.email }}" required>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label for="phone" class="form-label">Phone Number</label>
+                                <input type="tel" class="form-control" id="phone" name="phone" value="{{ patient.phone }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="age" class="form-label">Age</label>
+                                <input type="number" class="form-control" id="age" name="age" value="{{ patient.age or '' }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="gender" class="form-label">Gender</label>
+                                <select class="form-select" id="gender" name="gender">
+                                    <option value="">Select Gender</option>
+                                    <option value="Male" {% if patient.gender == 'Male' %}selected{% endif %}>Male</option>
+                                    <option value="Female" {% if patient.gender == 'Female' %}selected{% endif %}>Female</option>
+                                    <option value="Other" {% if patient.gender == 'Other' %}selected{% endif %}>Other</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="address" class="form-label">Address</label>
+                            <textarea class="form-control" id="address" name="address" rows="2">{{ patient.address or '' }}</textarea>
+                        </div>
+                        
+                        <h5 class="mt-4 text-secondary">Medical & Contact</h5>
+                        <hr>
+                        <div class="mb-3">
+                            <label for="emergency_contact" class="form-label">Emergency Contact Phone</label>
+                            <input type="tel" class="form-control" id="emergency_contact" name="emergency_contact" value="{{ patient.emergency_contact or '' }}">
+                        </div>
+                        <div class="mb-3">
+                            <label for="medical_history" class="form-label">Known Medical History / Allergies</label>
+                            <textarea class="form-control" id="medical_history" name="medical_history" rows="3">{{ patient.medical_history or '' }}</textarea>
+                        </div>
+
+                        <h5 class="mt-4 text-secondary">Security & Status</h5>
+                        <hr>
+                        <div class="mb-3">
+                            <label for="password" class="form-label">New Password (Leave blank to keep current)</label>
+                            <input type="password" class="form-control" id="password" name="password" placeholder="Enter new password if changing">
+                        </div>
+                        
+                        <div class="form-check form-switch mb-4">
+                            <input class="form-check-input" type="checkbox" id="is_active" name="is_active" {% if patient.is_active %}checked{% endif %}>
+                            <label class="form-check-label" for="is_active">
+                                Account Active (Uncheck to blacklist/deactivate)
+                            </label>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('admin_patients') }}" class="btn btn-outline-secondary">
+                                <span class="nav-icon">⬅️</span> Back to Patient List
+                            </a>
+                            <button type="submit" class="btn btn-success shadow-sm">
+                                <span class="nav-icon">💾</span> Save Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

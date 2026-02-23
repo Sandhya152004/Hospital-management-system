@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>Manage Doctors - HMS Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f9fa;
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+        }
+
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .table-hover tbody tr:hover {
+            background-color: #e9ecef;
+            cursor: pointer;
+        }
+
+        .btn-action {
+            margin-right: 5px;
+            border-radius: 8px;
+        }
+
+        .status-badge {
+            font-size: 0.85em;
+            padding: 0.5em 0.8em;
+            border-radius: 50px;
+            font-weight: 600;
+        }
+        
+        .search-container {
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        
+        .navbar-dark.bg-primary {
+            background-color: #007bff !important;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('dashboard_admin') }}">
+                <i class="fas fa-hospital-user"></i> HMS Admin
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('dashboard_admin') }}">
+                            <i class="fas fa-home"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" aria-current="page" href="{{ url_for('admin_doctors') }}">
+                            <i class="fas fa-user-md"></i> Doctors
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('admin_patients') }}">
+                            <i class="fas fa-procedures"></i> Patients
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('admin_appointments') }}">
+                            <i class="fas fa-calendar-check"></i> Appointments
+                        </a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link btn btn-sm btn-outline-light ms-2" href="{{ url_for('logout') }}">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-5">
+        <h2 class="mb-4 text-primary">
+            <i class="fas fa-user-md"></i> Manage Doctors
+        </h2>
+        
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <div class="search-container">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="text-muted mb-0"><i class="fas fa-filter me-2"></i>Filter & Lookup</h5>
+                <a href="{{ url_for('admin_add_doctor') }}" class="btn btn-primary shadow-sm">
+                    <i class="fas fa-plus-circle"></i> Add New Doctor
+                </a>
+            </div>
+            <form method="GET" action="{{ url_for('admin_doctors') }}">
+                <div class="input-group">
+                    <input type="text" name="q" class="form-control" placeholder="Search by name, specialization, or email..." value="{{ search_query | default('') }}">
+                    <button class="btn btn-secondary" type="submit">
+                        <i class="fas fa-search"></i> Search
+                    </button>
+                    {% if search_query %}
+                    <a href="{{ url_for('admin_doctors') }}" class="btn btn-outline-danger">
+                        <i class="fas fa-times-circle"></i> Clear
+                    </a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+
+        {% if doctors %}
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Specialization</th>
+                                <th>Email</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for doctor in doctors %}
+                            <tr>
+                                <td>{{ doctor.id }}</td>
+                                <td><i class="fas fa-user-md me-2 text-info"></i>Dr. {{ doctor.name }}</td>
+                                <td>{{ doctor.specialization }}</td>
+                                <td>{{ doctor.email }}</td>
+                                <td>
+                                    <span class="status-badge {{ 'bg-success text-white' if doctor.is_active else 'bg-danger text-white' }}">
+                                        {{ 'Active' if doctor.is_active else 'Deactivated' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('admin_edit_doctor', doc_id=doctor.id) }}"
+                                        class="btn btn-sm btn-outline-primary btn-action" title="Edit Doctor Profile">
+                                        <i class="fas fa-edit"></i> Edit
+                                    </a>
+                                    {% if doctor.is_active %}
+                                    <button type="button" class="btn btn-sm btn-outline-danger btn-action"
+                                        data-bs-toggle="modal" data-bs-target="#deactivateModal"
+                                        data-doc-id="{{ doctor.id }}" data-doc-name="Dr. {{ doctor.name }}"
+                                        title="Deactivate Doctor Account">
+                                        <i class="fas fa-user-slash"></i> Deactivate
+                                    </button>
+                                    {% else %}
+                                    <button type="button" class="btn btn-sm btn-light btn-action text-muted" disabled>
+                                        <i class="fas fa-lock"></i> Deactivated
+                                    </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% elif search_query %}
+        <div class="alert alert-info text-center">
+            <i class="fas fa-info-circle"></i> No doctors found matching "{{ search_query }}".
+        </div>
+        {% else %}
+        <div class="alert alert-warning text-center card shadow-sm p-4">
+            <i class="fas fa-exclamation-triangle"></i> No doctors found in the system. Please use the "Add New Doctor" button above.
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="modal fade" id="deactivateModal" tabindex="-1" aria-labelledby="deactivateModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title" id="deactivateModalLabel">Confirm Deactivation</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to deactivate <strong id="modalDoctorName"></strong>?</p>
+                    <p class="text-muted small">This action will blacklist the doctor, preventing them from logging in and being assigned new appointments.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <form id="deactivateForm" method="POST" style="display:inline;">
+                        <input type="hidden" name="_method" value="POST">
+                        <button type="submit" class="btn btn-danger">Yes, Deactivate</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const deactivateModal = document.getElementById('deactivateModal');
+            if (deactivateModal) {
+                deactivateModal.addEventListener('show.bs.modal', function (event) {
+                    const button = event.relatedTarget;
+                    const docId = button.getAttribute('data-doc-id');
+                    const docName = button.getAttribute('data-doc-name');
+
+                    const modalDoctorName = deactivateModal.querySelector('#modalDoctorName');
+                    const deactivateForm = document.getElementById('deactivateForm');
+
+                    modalDoctorName.textContent = docName;
+                    deactivateForm.action = `/admin/doctors/delete/${docId}`;
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>

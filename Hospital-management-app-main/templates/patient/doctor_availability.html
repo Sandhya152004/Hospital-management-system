@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container mt-5 mb-5">
+  <!-- Doctor Header -->
+  <div class="card shadow-sm border-0 rounded-4 p-4 mb-4 bg-light-blue">
+    <div class="d-flex align-items-center justify-content-between flex-wrap">
+      <div>
+        <h3 class="fw-bold text-primary mb-1">Dr. {{ doctor.name }}</h3>
+        <h6 class="text-muted mb-2">{{ doctor.specialization }}</h6>
+        <p class="text-secondary small mb-0">
+          <i class="bi bi-award text-info me-1"></i> {{ doctor.qualification }} &nbsp;|&nbsp;
+          <i class="bi bi-briefcase text-primary me-1"></i> {{ doctor.experience }} years of experience
+        </p>
+      </div>
+      <div class="text-end mt-3 mt-md-0">
+        <a href="{{ url_for('patient_dashboard') }}" class="btn btn-outline-primary rounded-pill px-4 shadow-sm">
+          <i class="bi bi-arrow-left-circle me-1"></i> Back to Dashboard
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Availability Section -->
+  <div class="card shadow-sm border-0 rounded-4 p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="fw-semibold text-dark mb-0">
+        <i class="bi bi-calendar-week text-primary me-2"></i>Available Slots (Next 7 Days)
+      </h5>
+    </div>
+
+    {% if slots %}
+      <div class="table-responsive">
+        <table class="table align-middle table-hover shadow-sm mb-0">
+          <thead class="table-primary bg-gradient text-white rounded-top">
+            <tr>
+              <th scope="col">📅 Date</th>
+              <th scope="col">⏰ Start Time</th>
+              <th scope="col">🕓 End Time</th>
+              <th scope="col" class="text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in slots %}
+            <tr>
+              <td class="fw-semibold text-dark">{{ s.date.strftime('%A, %d %B %Y') }}</td>
+              <td class="text-secondary">{{ s.start_time.strftime('%I:%M %p') }}</td>
+              <td class="text-secondary">{{ s.end_time.strftime('%I:%M %p') }}</td>
+              <td class="text-center">
+                <a href="{{ url_for('patient_book') }}?doctor_id={{ doctor.id }}&date={{ s.date }}&time={{ s.start_time.strftime('%H:%M') }}"
+                   class="btn btn-sm btn-gradient-blue shadow-sm rounded-pill px-3 py-1">
+                  <i class="bi bi-calendar-check me-1"></i>Book
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="text-center py-5">
+        <i class="bi bi-emoji-frown display-5 text-muted mb-3"></i>
+        <h6 class="text-muted mb-2">No available slots this week</h6>
+        <p class="text-secondary small mb-0">Please check back later or contact the doctor directly.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+
+<style>
+body {
+  background-color: #f5f8fc;
+}
+
+.bg-light-blue {
+  background: linear-gradient(135deg, #e8f1ff, #f9fbff);
+}
+
+.table {
+  border-radius: 12px;
+  overflow: hidden;
+}
+.table thead {
+  background: linear-gradient(135deg, #0d6efd, #00b4d8);
+  color: #fff;
+  border: none;
+}
+.table-hover tbody tr:hover {
+  background-color: #f0f7ff;
+}
+
+
+.btn-gradient-blue {
+  background: linear-gradient(135deg, #007bff, #00b4d8);
+  color: #fff;
+  border: none;
+  transition: all 0.3s ease;
+}
+.btn-gradient-blue:hover {
+  background: linear-gradient(135deg, #0056b3, #0096c7);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+
+.card {
+  transition: all 0.3s ease;
+}
+.card:hover {
+  box-shadow: 0 4px 15px rgba(0, 91, 187, 0.1);
+}
+
+@media (max-width: 768px) {
+  h3 {
+    font-size: 1.3rem;
+  }
+  .table thead {
+    font-size: 0.9rem;
+  }
+}
+</style>
+
+{% endblock %}

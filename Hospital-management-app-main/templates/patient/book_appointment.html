@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>Book Appointment - Patient</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <style>
+        body {
+            font-family: sans-serif;
+            background-color: #f8f9fa;
+        }
+
+        .card {
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .navbar-dark.bg-primary {
+            background-color: #007bff !important;
+        }
+
+        .doctor-card {
+            cursor: pointer;
+            border: 1px solid #dee2e6;
+            transition: all 0.2s;
+        }
+
+        .doctor-card:hover {
+            border-color: #007bff;
+            box-shadow: 0 0 5px rgba(0, 123, 255, 0.25);
+        }
+
+        .doctor-card.selected {
+            border: 2px solid #28a745;
+            box-shadow: 0 0 8px rgba(40, 167, 69, 0.5);
+        }
+
+        .time-slot-btn {
+            margin: 5px;
+        }
+
+        .time-slot-btn.selected {
+            background-color: #28a745 !important;
+            border-color: #28a745 !important;
+            color: white !important;
+        }
+
+        .nav-icon {
+            margin-right: 0.5rem;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navbar (Patient Portal) -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('dashboard_patient') }}">🛌 Patient Portal</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#patientNavbar"
+                aria-controls="patientNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="patientNavbar">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('dashboard_patient') }}"><span class="nav-icon">🏠</span> Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" aria-current="page" href="{{ url_for('book_appointment') }}"><span class="nav-icon">➕</span> Book Appointment</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('patient_appointments') }}"><span class="nav-icon">📜</span> History</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('patient_edit_profile') }}"><span class="nav-icon">👤</span> Profile</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link btn btn-sm btn-outline-light ms-2" href="{{ url_for('logout') }}"><span class="nav-icon">🚪</span> Logout</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-5">
+        <h2 class="text-primary mb-4">🗓️ Book New Appointment</h2>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <div class="card p-4">
+            <form id="bookingForm" method="POST" action="{{ url_for('book_appointment') }}">
+                <h5 class="text-secondary mt-3">1. Select Doctor</h5>
+                <input type="hidden" name="doctor_id" id="selectedDoctorId" required>
+
+                <div class="row mb-4">
+                    {% for doctor in doctors %}
+                    <div class="col-md-6 col-lg-4 mb-3">
+                        <div class="card p-3 doctor-card" data-doctor-id="{{ doctor.id }}" onclick="selectDoctor('{{ doctor.id }}', this)">
+                            <h6 class="mb-1">Dr. {{ doctor.name }}</h6>
+                            <small class="text-muted">{{ doctor.specialization }}</small>
+                            <span class="badge {{ 'bg-success' if doctor.is_active else 'bg-danger' }} mt-2">
+                                {{ 'Active' if doctor.is_active else 'Inactive' }}
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <h5 class="text-secondary mt-4">2. Select Date</h5>
+                <div class="mb-4">
+                    <input type="date" class="form-control" id="dateSelect" name="date" required disabled onchange="handleDateChange(this.value)">
+                </div>
+
+                <h5 class="text-secondary mt-4">3. Select Time Slot</h5>
+                <div id="timeSlotsContainer" class="mb-4 p-3 border rounded bg-light">
+                    Select a date to see available times.
+                </div>
+
+              
+                <input type="hidden" name="time" id="selectedTime" required>
+
+                <h5 class="text-secondary mt-4">4. Reason for Appointment</h5>
+                <div class="mb-4">
+                    <textarea class="form-control" name="reason" rows="3" placeholder="Briefly describe your symptoms or reason for visit." required></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2">Confirm Appointment</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        let currentDoctorId = null;
+        const dateSelect = document.getElementById('dateSelect');
+        const timeSlotsContainer = document.getElementById('timeSlotsContainer');
+        const selectedTimeInput = document.getElementById('selectedTime');
+
+        function getFutureDate(days) {
+            const d = new Date();
+            d.setDate(d.getDate() + days);
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${d.getFullYear()}-${month}-${day}`;
+        }
+
+        function selectDoctor(doctorId, element) {
+            currentDoctorId = doctorId;
+            document.getElementById('selectedDoctorId').value = doctorId;
+            document.querySelectorAll('.doctor-card').forEach(card => card.classList.remove('selected'));
+            element.classList.add('selected');
+            dateSelect.disabled = false;
+            dateSelect.setAttribute('min', getFutureDate(0));
+            dateSelect.setAttribute('max', getFutureDate(6));
+            dateSelect.value = '';
+            selectedTimeInput.value = '';
+            timeSlotsContainer.innerHTML = 'Select a date to see available times.';
+        }
+
+        async function handleDateChange(dateStr) {
+            selectedTimeInput.value = '';
+            timeSlotsContainer.innerHTML = '<div class="text-center text-muted">Loading availability...</div>';
+            if (!dateStr || !currentDoctorId) {
+                timeSlotsContainer.innerHTML = 'Select a valid doctor and date.';
+                return;
+            }
+            const baseUrl = "{{ url_for('api_doctor_availability', doctor_id=0, date_str='2025-01-01') }}".replace('0/availability/2025-01-01', '');
+            const apiUrl = `${baseUrl}${currentDoctorId}/availability/${dateStr}`;
+            try {
+                const response = await fetch(apiUrl);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                const data = await response.json();
+                console.log('Fetched availability:', data);
+                renderTimeSlots(data.available_times || []);
+            } catch (e) {
+                console.error('Error fetching availability:', e);
+                timeSlotsContainer.innerHTML = '<div class="text-danger">Failed to load availability. Please try again.</div>';
+            }
+        }
+
+        function renderTimeSlots(times) {
+            timeSlotsContainer.innerHTML = '';
+            if (!times || times.length === 0) {
+                timeSlotsContainer.innerHTML = '<div class="text-muted">No available time slots for this date.</div>';
+                return;
+            }
+            const hiddenInput = document.getElementById('selectedTime');
+            times.forEach(time => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-outline-primary time-slot-btn me-2 mb-2';
+                btn.textContent = time;
+                btn.addEventListener('click', function () {
+                    document.querySelectorAll('.time-slot-btn').forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    hiddenInput.value = time;
+                    console.log("✅ Selected time:", time);
+                });
+                timeSlotsContainer.appendChild(btn);
+            });
+        }
+
+        const form = document.getElementById('bookingForm');
+        form.addEventListener('submit', function (e) {
+            if (!document.getElementById('selectedTime').value) {
+                e.preventDefault();
+                alert("Please select a time slot before confirming your appointment.");
+            }
+        });
+    </script>
+</body>
+</html>

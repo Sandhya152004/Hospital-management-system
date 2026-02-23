@@ -1,0 +1,124 @@
+{% extends 'admin/admin_base.html' %}
+{% block title %}Admin Search - HMS{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <!-- Page Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 class="fw-bold text-primary mb-0">
+      <i class="bi bi-search-heart me-2"></i>Search Records
+    </h3>
+    <a href="{{ url_for('dashboard_admin') }}" class="btn btn-outline-secondary btn-sm">
+      ← Back to Dashboard
+    </a>
+  </div>
+
+  <!-- Search Form -->
+  <div class="card shadow-sm border-0 mb-4 rounded-4">
+    <div class="card-body">
+      <form action="{{ url_for('admin_search') }}" method="GET" class="row g-2 align-items-center">
+        <div class="col-md-10">
+          <input type="text" class="form-control form-control-lg shadow-sm"
+                 name="query" placeholder="Search patients, doctors, or appointments..."
+                 value="{{ query or '' }}" required>
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-primary w-100 btn-lg">
+            <i class="bi bi-search"></i> Search
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {% if query %}
+  <h5 class="text-secondary mb-3">
+    Showing results for: <span class="fw-semibold text-dark">"{{ query }}"</span>
+  </h5>
+
+  <!-- Doctor Results -->
+  {% if doctors %}
+  <div class="card mb-4 border-0 shadow-sm rounded-4">
+    <div class="card-header bg-gradient text-white" style="background: linear-gradient(90deg, #004aad, #007bff);">
+      <i class="bi bi-person-badge me-2"></i>Doctors ({{ doctors|length }})
+    </div>
+    <div class="card-body">
+      {% for doctor in doctors %}
+      <div class="border-bottom py-2 mb-2">
+        <h6 class="fw-semibold text-dark mb-1">Dr. {{ doctor.name }}</h6>
+        <p class="text-muted mb-0 small">
+          <i class="bi bi-hospital me-1 text-primary"></i> {{ doctor.specialization }}<br>
+          <i class="bi bi-envelope me-1 text-primary"></i> {{ doctor.email }} |
+          <i class="bi bi-telephone me-1 text-primary"></i> {{ doctor.phone }}
+        </p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Patient Results -->
+  {% if patients %}
+  <div class="card mb-4 border-0 shadow-sm rounded-4">
+    <div class="card-header bg-success text-white">
+      <i class="bi bi-people-fill me-2"></i>Patients ({{ patients|length }})
+    </div>
+    <div class="card-body">
+      {% for patient in patients %}
+      <div class="border-bottom py-2 mb-2">
+        <h6 class="fw-semibold text-dark mb-1">{{ patient.name }}</h6>
+        <p class="text-muted mb-0 small">
+          <i class="bi bi-person-vcard me-1 text-success"></i> ID: {{ patient.id }} |
+          <i class="bi bi-envelope me-1 text-success"></i> {{ patient.email }} |
+          <i class="bi bi-telephone me-1 text-success"></i> {{ patient.phone }} |
+          <i class="bi bi-cake2 me-1 text-success"></i> {{ patient.age }} yrs
+        </p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if not doctors and not patients %}
+  <div class="alert alert-warning text-center mt-4">
+    <i class="bi bi-exclamation-circle me-2"></i>No results found for "<strong>{{ query }}</strong>"
+  </div>
+  {% endif %}
+  {% endif %}
+</div>
+
+<style>
+  body {
+    background-color: #f5f8fc;
+    font-family: 'Poppins', sans-serif;
+  }
+
+  .card {
+    transition: 0.3s ease;
+  }
+
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #004aad, #007bff);
+    border: none;
+  }
+
+  .btn-primary:hover {
+    background: linear-gradient(135deg, #005fcc, #00a8ff);
+  }
+
+  .card-header {
+    font-weight: 600;
+    font-size: 1rem;
+  }
+
+  .alert-warning {
+    background-color: #fff8e5;
+    border-left: 5px solid #ffc107;
+  }
+</style>
+{% endblock %}

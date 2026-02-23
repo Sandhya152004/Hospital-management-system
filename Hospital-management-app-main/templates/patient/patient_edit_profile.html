@@ -1,0 +1,97 @@
+{% extends 'patient/patient_base.html' %}
+{% block title %}Edit Profile - Patient Portal{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+    <div class="text-center mb-4">
+        <h3 class="fw-semibold text-primary">Edit Profile</h3>
+        <p class="text-muted">Update your personal, contact, and medical details below.</p>
+    </div>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+            <form method="POST" action="{{ url_for('patient_edit_profile') }}">
+                
+                <!-- Personal Information -->
+                <h5 class="fw-semibold text-dark border-bottom pb-2 mb-3">Personal Information</h5>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="name" class="form-label">Full Name</label>
+                        <input type="text" class="form-control" id="name" name="name" 
+                               value="{{ patient.name }}" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" value="{{ patient.email }}" readonly>
+                        <small class="text-muted">Email cannot be changed</small>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="phone" class="form-label">Phone Number</label>
+                        <input type="tel" class="form-control" id="phone" name="phone" 
+                               value="{{ patient.phone }}" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="age" class="form-label">Age</label>
+                        <input type="number" class="form-control" id="age" name="age" 
+                               value="{{ patient.age }}" min="1" max="120" required>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Gender</label>
+                        <input type="text" class="form-control" value="{{ patient.gender }}" readonly>
+                        <small class="text-muted">Gender cannot be changed</small>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Blood Group</label>
+                        <input type="text" class="form-control" value="{{ patient.blood_group }}" readonly>
+                        <small class="text-muted">Blood group cannot be changed</small>
+                    </div>
+                </div>
+
+                <!-- Contact Information -->
+                <h5 class="fw-semibold text-dark border-bottom pb-2 mt-4 mb-3">Contact Information</h5>
+                <div class="mb-3">
+                    <label for="address" class="form-label">Address</label>
+                    <textarea class="form-control" id="address" name="address" rows="3" required>{{ patient.address }}</textarea>
+                </div>
+                <div class="mb-3">
+                    <label for="emergency_contact" class="form-label">Emergency Contact</label>
+                    <input type="tel" class="form-control" id="emergency_contact" name="emergency_contact" 
+                           value="{{ patient.emergency_contact }}" required>
+                </div>
+
+                <!-- Medical Information -->
+                <h5 class="fw-semibold text-dark border-bottom pb-2 mt-4 mb-3">Medical Information</h5>
+                <div class="mb-3">
+                    <label for="medical_history" class="form-label">Medical History</label>
+                    <textarea class="form-control" id="medical_history" name="medical_history" 
+                              rows="4" placeholder="List any allergies, medications, or chronic conditions.">{{ patient.medical_history }}</textarea>
+                </div>
+
+                <!-- Buttons -->
+                <div class="d-flex justify-content-end mt-4">
+                    <a href="{{ url_for('dashboard_patient') }}" class="btn btn-outline-secondary me-2">Cancel</a>
+                    <button type="submit" class="btn btn-primary px-4">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

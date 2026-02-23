@@ -1,0 +1,172 @@
+{% extends 'admin/admin_base.html' %}
+{% block title %}Admin Dashboard - HMS{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Greeting -->
+    <div class="text-center mb-5">
+        <h2 class="fw-bold text-primary mb-1">
+            👋 Good {{ 'Morning' if hour < 12 else 'Afternoon' if hour < 18 else 'Evening' }}, Admin!
+        </h2>
+        <p class="text-muted">Here’s a quick overview of today’s hospital activities.</p>
+    </div>
+
+    <!-- Dashboard Stats Cards -->
+    <div class="row g-4">
+        <div class="col-md-3">
+            <div class="stat-card shadow-sm border-0 text-center p-4 rounded-4 bg-gradient-blue">
+                <h5 class="text-light mb-2"><i class="bi bi-person-badge me-2"></i>Total Doctors</h5>
+                <h2 class="fw-bold text-white">{{ stats.total_doctors }}</h2>
+                <p class="small text-light-50">Active medical staff</p>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-card shadow-sm border-0 text-center p-4 rounded-4 bg-gradient-green">
+                <h5 class="text-light mb-2"><i class="bi bi-people-fill me-2"></i>Total Patients</h5>
+                <h2 class="fw-bold text-white">{{ stats.total_patients }}</h2>
+                <p class="small text-light-50">Registered patients</p>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-card shadow-sm border-0 text-center p-4 rounded-4 bg-gradient-yellow">
+                <h5 class="text-light mb-2"><i class="bi bi-calendar3 me-2"></i>Total Appointments</h5>
+                <h2 class="fw-bold text-white">{{ stats.total_appointments }}</h2>
+                <p class="small text-light-50">All bookings</p>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-card shadow-sm border-0 text-center p-4 rounded-4 bg-gradient-cyan">
+                <h5 class="text-light mb-2"><i class="bi bi-clock-history me-2"></i>Today’s Appointments</h5>
+                <h2 class="fw-bold text-white">{{ stats.today_appointments }}</h2>
+                <p class="small text-light-50">Scheduled for today</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="section-title mt-5 mb-3">
+        <h4 class="fw-semibold text-primary"><i class="bi bi-lightning-charge me-2"></i>Quick Actions</h4>
+    </div>
+
+    <div class="row g-4 text-center">
+        <div class="col-md-3">
+            <a href="{{ url_for('admin_doctors') }}" class="action-card bg-light border rounded-4 p-4 shadow-sm text-decoration-none d-block">
+                <i class="bi bi-person-badge text-primary fs-2 mb-2"></i>
+                <h6 class="fw-semibold text-dark mb-0">Manage Doctors</h6>
+            </a>
+        </div>
+        <div class="col-md-3">
+            <a href="{{ url_for('admin_patients') }}" class="action-card bg-light border rounded-4 p-4 shadow-sm text-decoration-none d-block">
+                <i class="bi bi-people text-success fs-2 mb-2"></i>
+                <h6 class="fw-semibold text-dark mb-0">Manage Patients</h6>
+            </a>
+        </div>
+        <div class="col-md-3">
+            <a href="{{ url_for('admin_appointments') }}" class="action-card bg-light border rounded-4 p-4 shadow-sm text-decoration-none d-block">
+                <i class="bi bi-calendar-event text-warning fs-2 mb-2"></i>
+                <h6 class="fw-semibold text-dark mb-0">View Appointments</h6>
+            </a>
+        </div>
+        <div class="col-md-3">
+            <a href="{{ url_for('admin_search') }}" class="action-card bg-light border rounded-4 p-4 shadow-sm text-decoration-none d-block">
+                <i class="bi bi-search text-info fs-2 mb-2"></i>
+                <h6 class="fw-semibold text-dark mb-0">Search Records</h6>
+            </a>
+        </div>
+    </div>
+
+    <!-- Recent Appointments -->
+    <div class="section-title mt-5 mb-3">
+        <h4 class="fw-semibold text-primary"><i class="bi bi-clock me-2"></i>Recent Appointments</h4>
+    </div>
+
+    {% if recent_appointments %}
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Patient</th>
+                        <th>Doctor</th>
+                        <th>Date & Time</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appt in recent_appointments %}
+                    <tr>
+                        <td class="fw-semibold">{{ appt.patient.name if appt.patient else 'N/A' }}</td>
+                        <td>Dr. {{ appt.doctor.name if appt.doctor else 'N/A' }}</td>
+                        <td>{{ appt.appointment_date }} at {{ appt.appointment_time }}</td>
+                        <td>
+                            <span class="badge rounded-pill 
+                                {% if appt.status == 'Booked' %} bg-warning text-dark 
+                                {% elif appt.status == 'Completed' %} bg-success 
+                                {% else %} bg-danger {% endif %}">
+                                {{ appt.status }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info text-center mt-4 rounded-4 shadow-sm">
+        <i class="bi bi-info-circle me-2"></i>No recent appointments found.
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    body {
+        background-color: #f5f8fc;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    .bg-gradient-blue {
+        background: linear-gradient(135deg, #004aad, #007bff);
+    }
+
+    .bg-gradient-green {
+        background: linear-gradient(135deg, #198754, #28c76f);
+    }
+
+    .bg-gradient-yellow {
+        background: linear-gradient(135deg, #ffb703, #ffcd38);
+        color: #212529;
+    }
+
+    .bg-gradient-cyan {
+        background: linear-gradient(135deg, #06b6d4, #00b4d8);
+    }
+
+    .stat-card h2 {
+        font-size: 2.5rem;
+    }
+
+    .action-card {
+        transition: 0.3s ease;
+    }
+
+    .action-card:hover {
+        transform: translateY(-5px);
+        background: linear-gradient(135deg, #e8f0ff, #f0f8ff);
+    }
+
+    .section-title h4 {
+        border-bottom: 3px solid #007bff;
+        display: inline-block;
+        padding-bottom: 6px;
+    }
+
+    .table th {
+        font-weight: 600;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,152 @@
+{% extends 'patient/patient_base.html' %}
+{% block title %}Reschedule Appointment - Patient Portal{% endblock %}
+
+{% block content %}
+<div class="container mt-4" data-doctor-id="{{ appt.doctor.id }}">
+    <h3 class="fw-semibold text-primary mb-4">Reschedule Appointment</h3>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <h5 class="mb-3 fw-semibold text-dark">Appointment Details</h5>
+            <p class="mb-1"><strong>Doctor:</strong> Dr. {{ appt.doctor.name }}</p>
+            <p class="mb-1"><strong>Specialization:</strong> {{ appt.doctor.specialization }}</p>
+            <p class="mb-1"><strong>Current Date:</strong> {{ appt.appointment_date.strftime('%d-%m-%Y') }}</p>
+            <p class="mb-3"><strong>Current Time:</strong> {{ appt.appointment_time.strftime('%H:%M') }}</p>
+
+            <form id="rescheduleForm" method="POST" action="{{ url_for('patient_reschedule', ap_id=appt.id) }}">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="date" class="form-label">Select New Date</label>
+                        <input type="text" class="form-control" id="date" name="date" required placeholder="Select date">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="time" class="form-label">Select New Time</label>
+                        <select class="form-select" id="time" name="time" required disabled>
+                            <option value="">Select date first</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mt-3 d-flex justify-content-end">
+                    <a href="{{ url_for('patient_appointments') }}" class="btn btn-outline-secondary me-2">Cancel</a>
+                    <button type="button" id="openConfirmModal" class="btn btn-primary" disabled data-bs-toggle="modal" data-bs-target="#confirmModal">
+                        Confirm Reschedule
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="confirmModalLabel">Confirm Reschedule</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                Are you sure you want to reschedule this appointment to the selected date and time?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">No, Go Back</button>
+                <button type="button" class="btn btn-primary" id="confirmBtn">Yes, Reschedule</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
+  <div id="successToast" class="toast align-items-center text-bg-success border-0 shadow-sm" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="d-flex">
+      <div class="toast-body">
+        Appointment rescheduled successfully!
+      </div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  </div>
+</div>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        {% if category == 'success' %}
+            <script>
+                document.addEventListener("DOMContentLoaded", function() {
+                    const toastEl = document.getElementById('successToast');
+                    const toast = new bootstrap.Toast(toastEl);
+                    toast.show();
+                    setTimeout(() => window.location.href = "{{ url_for('patient_appointments') }}", 3000);
+                });
+            </script>
+        {% endif %}
+    {% endfor %}
+{% endwith %}
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const container = document.querySelector('.container[data-doctor-id]');
+    const doctorId = container ? parseInt(container.dataset.doctorId, 10) : null;
+    const dateInput = document.getElementById("date");
+    const timeSelect = document.getElementById("time");
+    const confirmModalButton = document.getElementById("openConfirmModal");
+
+    if (!doctorId) {
+        console.error("Doctor ID not found!");
+        return;
+    }
+
+    flatpickr("#date", {
+        dateFormat: "Y-m-d",
+        minDate: "today",
+        maxDate: new Date().fp_incr(7),
+        onChange: function(selectedDates, dateStr) {
+            if (!dateStr) return;
+            timeSelect.disabled = true;
+            timeSelect.innerHTML = '<option>Loading...</option>';
+
+            fetch(`/api/doctor/${doctorId}/availability/${dateStr}`)
+                .then(res => res.json())
+                .then(data => {
+                    console.log("Fetched availability:", data);
+                    timeSelect.innerHTML = '';
+                    if (data.available_times && data.available_times.length > 0) {
+                        const defaultOpt = document.createElement("option");
+                        defaultOpt.textContent = "Select time";
+                        defaultOpt.value = "";
+                        timeSelect.appendChild(defaultOpt);
+
+                        data.available_times.forEach(time => {
+                            const opt = document.createElement("option");
+                            opt.value = time;
+                            opt.textContent = time;
+                            timeSelect.appendChild(opt);
+                        });
+                        timeSelect.disabled = false;
+                    } else {
+                        const opt = document.createElement("option");
+                        opt.textContent = "No available slots";
+                        opt.disabled = true;
+                        timeSelect.appendChild(opt);
+                    }
+                })
+                .catch(err => {
+                    console.error("Error fetching availability:", err);
+                    timeSelect.innerHTML = '<option>Error loading times</option>';
+                });
+        }
+    });
+
+    timeSelect.addEventListener("change", () => {
+        confirmModalButton.disabled = !(dateInput.value && timeSelect.value);
+    });
+
+    document.getElementById("confirmBtn").addEventListener("click", function() {
+        document.getElementById("rescheduleForm").submit();
+    });
+});
+</script>
+{% endblock %}

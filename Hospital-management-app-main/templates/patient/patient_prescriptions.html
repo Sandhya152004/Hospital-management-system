@@ -1,0 +1,80 @@
+{% extends 'patient/patient_base.html' %}
+{% block title %}My Prescriptions - Patient Portal{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h3 class="fw-bold text-primary mb-4">
+        <i class="fas fa-prescription me-2"></i> My Prescriptions History
+    </h3>
+
+    {% if prescriptions %}
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Doctor</th>
+                            <th>Specialization</th>
+                            <th>Diagnosis</th>
+                            <th>Prescription Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for prescription in prescriptions %}
+                        <tr>
+                            <td>{{ prescription.date.strftime('%d-%m-%Y') }}</td>
+                            <td>Dr. {{ prescription.doctor_name }}</td>
+                            <td>{{ prescription.specialization }}</td>
+                            <td>{{ prescription.diagnosis or 'N/A' }}</td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-info text-white" 
+                                        data-bs-toggle="modal" data-bs-target="#prescriptionModal{{ loop.index }}">
+                                    View Prescription
+                                </button>
+                            </td>
+                        </tr>
+
+                        <div class="modal fade" id="prescriptionModal{{ loop.index }}" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header bg-success text-white">
+                                        <h5 class="modal-title">Prescription Details: {{ prescription.date.strftime('%d-%m-%Y') }}</h5>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <h6>Doctor: Dr. {{ prescription.doctor_name }} ({{ prescription.specialization }})</h6>
+                                        <p class="mb-3"><strong>Diagnosis:</strong> {{ prescription.diagnosis or 'N/A' }}</p>
+                                        
+                                        <hr>
+                                        
+                                        <h6 class="text-success">Prescription:</h6>
+                                        <pre class="bg-light p-3 rounded">{{ prescription.prescription }}</pre>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        <i class="fas fa-info-circle me-1"></i> You do not have any prescriptions on file yet. Prescriptions are added after a doctor completes your appointment.
+    </div>
+    {% endif %}
+    
+    <div class="mt-4">
+        <a href="{{ url_for('dashboard_patient') }}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i> Back to Dashboard
+        </a>
+    </div>
+
+</div>
+{% endblock %}

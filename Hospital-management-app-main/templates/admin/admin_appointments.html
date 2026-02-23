@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Appointments - HMS</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <style>
+        body {
+            background-color: #f3f6fa;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .navbar {
+            background: linear-gradient(90deg, #007bff, #0056b3);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .navbar-brand {
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .nav-link {
+            color: #ffffff !important;
+            transition: 0.3s;
+        }
+
+        .nav-link:hover {
+            color: #dfe9f3 !important;
+        }
+
+        h2 {
+            color: #004085;
+            font-weight: 600;
+            border-left: 5px solid #007bff;
+            padding-left: 10px;
+        }
+
+        .table th {
+            background-color: #e9f2ff;
+        }
+
+        .card {
+            border: none;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+            border-radius: 10px;
+        }
+
+        .btn-outline-success, .btn-outline-danger {
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        .alert {
+            border-radius: 10px;
+        }
+
+        .badge {
+            font-size: 0.8rem;
+        }
+
+        footer {
+            margin-top: 50px;
+            background-color: #f8f9fa;
+            padding: 15px;
+            text-align: center;
+            color: #6c757d;
+            font-size: 0.9rem;
+            border-top: 1px solid #dee2e6;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('dashboard_admin') }}">🏥 HMS Admin</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+                <ul class="navbar-nav">
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard_admin') }}">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_doctors') }}">Doctors</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="{{ url_for('admin_appointments') }}">Appointments</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_patients') }}">Patients</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('logout') }}">Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-5">
+        <h2 class="mb-4">All Appointments</h2>
+
+        {% if appointments %}
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table align-middle table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Patient</th>
+                                <th>Doctor</th>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Reason</th>
+                                <th>Status</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for appt in appointments %}
+                            <tr>
+                                <td>{{ appt.id }}</td>
+                                <td>{{ appt.patient.name }}</td>
+                                <td>Dr. {{ appt.doctor.name }}</td>
+                                <td>{{ appt.date }}</td>
+                                <td>{{ appt.time }}</td>
+                                <td>{{ appt.reason or 'Not specified' }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if appt.status == 'Booked' %} bg-warning text-dark
+                                        {% elif appt.status == 'Completed' %} bg-success
+                                        {% else %} bg-danger {% endif %}">
+                                        {{ appt.status }}
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    {% if appt.status == 'Booked' %}
+                                    <a href="#" class="btn btn-sm btn-outline-success">✅ Complete</a>
+                                    <a href="#" class="btn btn-sm btn-outline-danger">❌ Cancel</a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="alert alert-info text-center mt-4">
+            📝 No appointments found in the system.
+        </div>
+        {% endif %}
+    </div>
+
+    <footer>
+        &copy; {{ current_year or "2025" }} Hospital Management System | Designed for Admin Panel
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

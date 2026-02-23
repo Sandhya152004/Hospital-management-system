@@ -1,0 +1,188 @@
+{% extends 'patient/patient_base.html' %}
+{% block title %}Patient Dashboard - Patient Portal{% endblock %}
+
+{% block content %}
+<div class="container mt-3">
+
+    {% if patient %}
+    <div class="bg-primary text-white p-4 rounded-3 shadow-sm mb-4">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h4 class="mb-1">Welcome back, {{ patient.name }}</h4>
+                <p class="mb-0">Manage your appointments, profile, and health information in one place.</p>
+            </div>
+            <div class="col-md-4 text-md-end text-start mt-3 mt-md-0">
+                <span class="badge bg-light text-dark px-3 py-2">Patient ID: {{ patient.id }}</span>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <h5 class="fw-semibold text-secondary border-bottom pb-2 mb-3">Quick Actions</h5>
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="card border-primary shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h5 class="card-title mb-2 text-primary">Book Appointment</h5>
+                    <p class="text-muted">Schedule a new appointment with our specialists</p>
+                    <a href="{{ url_for('book_appointment') }}" class="btn btn-primary w-100">Book Now</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <div class="card border-success shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h5 class="card-title mb-2 text-success">My Appointments</h5>
+                    <p class="text-muted">View and manage your upcoming and past appointments</p>
+                    <a href="{{ url_for('patient_appointments') }}" class="btn btn-success w-100">View Appointments</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <div class="card border-warning shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h5 class="card-title mb-2 text-warning">My Profile</h5>
+                    <p class="text-muted">Update your personal and medical information</p>
+                    <a href="{{ url_for('patient_edit_profile') }}" class="btn btn-warning w-100 text-dark">Edit Profile</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h5 class="fw-semibold text-secondary border-bottom pb-2 mb-3">Upcoming Appointments</h5>
+    {% if upcoming_appointments %}
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Doctor</th>
+                            <th>Specialization</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for appt in upcoming_appointments %}
+                        <tr>
+                            <td><strong>Dr. {{ appt.doctor.name }}</strong></td>
+                            <td>{{ appt.doctor.specialization }}</td>
+                            <td>{{ appt.appointment_date.strftime('%d-%m-%Y') }}</td>
+                            <td>{{ appt.appointment_time.strftime('%H:%M') }}</td>
+                            <td>
+                                <span class="badge 
+                                    {% if appt.status == 'Booked' %}bg-warning
+                                    {% elif appt.status == 'Completed' %}bg-success
+                                    {% else %}bg-danger{% endif %}">
+                                    {{ appt.status }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if appt.status == 'Booked' %}
+                                <a href="{{ url_for('patient_reschedule', ap_id=appt.id) }}" 
+                                   class="btn btn-outline-primary btn-sm me-2">Reschedule</a>
+                                <a href="{{ url_for('patient_cancel', ap_id=appt.id) }}" 
+                                   class="btn btn-outline-danger btn-sm"
+                                   onclick="return confirm('Are you sure you want to cancel this appointment?')">
+                                   Cancel
+                                </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        No upcoming appointments. <a href="{{ url_for('book_appointment') }}" class="alert-link">Book your first appointment.</a>
+    </div>
+    {% endif %}
+    
+    <h5 class="fw-semibold text-secondary border-bottom pb-2 mb-3 mt-4">Medical History / Past Appointments</h5>
+    {% if past_appointments %}
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <div class="list-group list-group-flush">
+                {% for appt in past_appointments %}
+                <div class="list-group-item list-group-item-action py-3">
+                    <div class="d-flex w-100 justify-content-between">
+                        <h6 class="mb-1 fw-bold">
+                            Visit with Dr. {{ appt.doctor.name }} ({{ appt.doctor.specialization }})
+                        </h6>
+                        <small class="text-muted">{{ appt.appointment_date.strftime('%B %d, %Y') }}</small>
+                    </div>
+                    
+                    {% if appt.treatment %}
+                        <p class="mb-1 mt-2">
+                            <strong>Diagnosis:</strong> {{ appt.treatment.diagnosis or 'N/A' }}
+                        </p>
+                        <p class="mb-1 text-success">
+                            <strong>Prescription:</strong> {{ appt.treatment.prescription or 'No prescription issued.' }}
+                        </p>
+                        <small class="text-muted d-block mt-1">
+                            Initial Reason: {{ appt.reason or 'N/A' }} 
+                            {% if appt.treatment.notes %} | Doctor Notes: {{ appt.treatment.notes }} {% endif %}
+                        </small>
+                    {% else %}
+                        <p class="mb-1 mt-2 text-warning">
+                            <i class="fas fa-exclamation-circle me-1"></i> Treatment details not yet recorded by doctor.
+                        </p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        No completed appointments available for medical history.
+    </div>
+    {% endif %}
+    <h5 class="fw-semibold text-secondary border-bottom pb-2 mb-3">Available Specializations</h5>
+    <div class="row">
+        {% if specializations %}
+            {% for spec in specializations %}
+            <div class="col-md-3 mb-3">
+                <div class="card border-success shadow-sm h-100 text-center">
+                    <div class="card-body">
+                        <h6 class="fw-semibold text-success">{{ spec }}</h6>
+                        <a href="{{ url_for('patient_search_doctors') }}?specialization={{ spec }}" 
+                           class="btn btn-sm btn-outline-success mt-2">
+                            Find Doctors
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+        <div class="col-12">
+            <div class="alert alert-warning">No specializations available at the moment.</div>
+        </div>
+        {% endif %}
+    </div>
+
+    <h5 class="fw-semibold text-secondary border-bottom pb-2 mb-3 mt-4">Quick Links</h5>
+    <div class="row g-3">
+        <div class="col-md-3 col-6">
+            <a href="{{ url_for('patient_search_doctors') }}" class="btn btn-outline-info w-100">Find Doctors</a>
+        </div>
+        <div class="col-md-3 col-6">
+            <a href="{{ url_for('patient_appointments') }}" class="btn btn-outline-primary w-100">View Appointments</a>
+        </div>
+        <div class="col-md-3 col-6">
+            <a href="{{ url_for('patient_prescriptions') }}" class="btn btn-outline-success w-100">Prescriptions</a>
+        </div>
+        <div class="col-md-3 col-6">
+            <a href="/patient/medical_records" class="btn btn-outline-warning w-100">Medical Records</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

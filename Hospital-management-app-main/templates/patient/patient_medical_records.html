@@ -1,0 +1,78 @@
+{% extends 'patient/patient_base.html' %}
+{% block title %}My Medical Records - Patient Portal{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h3 class="fw-bold text-primary mb-4">
+        <i class="fas fa-file-medical me-2"></i> Comprehensive Medical Records
+    </h3>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Personal & Static Medical Information</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Name:</strong> {{ patient.name }}</p>
+                    <p><strong>Date of Birth/Age:</strong> {{ patient.age or 'N/A' }}</p>
+                    <p><strong>Gender:</strong> {{ patient.gender or 'N/A' }}</p>
+                    <p><strong>Blood Group:</strong> {{ patient.blood_group or 'N/A' }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Email:</strong> {{ patient.email }}</p>
+                    <p><strong>Phone:</strong> {{ patient.phone }}</p>
+                    <p><strong>Address:</strong> {{ patient.address or 'N/A' }}</p>
+                    <p><strong>Emergency Contact:</strong> {{ patient.emergency_contact or 'N/A' }}</p>
+                </div>
+            </div>
+            <hr>
+            <h6>Known Medical History (Profile):</h6>
+            <p class="alert alert-light">{{ medical_history_text }}</p>
+        </div>
+    </div>
+
+    <h5 class="fw-bold text-secondary border-bottom pb-2 mb-3 mt-5">
+        <i class="fas fa-history me-2"></i> Visit and Treatment History
+    </h5>
+
+    {% if all_appointments %}
+        {% for appt in all_appointments %}
+        <div class="card mb-3 shadow-sm border-{% if appt.status == 'Completed' %}success{% elif appt.status == 'Booked' %}info{% else %}danger{% endif %}">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6>
+                        <span class="badge bg-secondary me-2">{{ appt.appointment_date.strftime('%d %b %Y') }} at {{ appt.appointment_time.strftime('%H:%M') }}</span>
+                        Visit with Dr. {{ appt.doctor.name }} ({{ appt.doctor.specialization }})
+                    </h6>
+                    <span class="badge bg-{% if appt.status == 'Completed' %}success{% elif appt.status == 'Booked' %}primary{% else %}danger{% endif %}">{{ appt.status }}</span>
+                </div>
+                
+                <hr class="my-2">
+
+                {% if appt.status == 'Completed' and appt.treatment %}
+                    <p class="mb-1"><strong>Diagnosis:</strong> {{ appt.treatment.diagnosis or 'N/A' }}</p>
+                    <p class="mb-1 text-success"><strong>Prescription:</strong> {{ appt.treatment.prescription or 'No prescription issued.' }}</p>
+                    <small class="text-muted d-block mt-1">Doctor Notes: {{ appt.treatment.notes }}</small>
+                {% elif appt.status == 'Booked' %}
+                    <p class="text-info mb-0">Status: Scheduled. Reason for visit: {{ appt.reason or 'N/A' }}</p>
+                {% else %}
+                    <p class="text-danger mb-0">Status: {{ appt.status }}.</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+    <div class="alert alert-info">
+        No visit history found.
+    </div>
+    {% endif %}
+    
+    <div class="mt-4">
+        <a href="{{ url_for('dashboard_patient') }}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i> Back to Dashboard
+        </a>
+    </div>
+
+</div>
+{% endblock %}
